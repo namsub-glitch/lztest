@@ -76,9 +76,6 @@
         font-weight:700;cursor:pointer}
   .btn-steps button:hover:not(:disabled){background:#f1f5f9}
   .btn-steps button:disabled{color:#94a3b8;cursor:not-allowed;background:#f8fafc}
-  details.advanced{margin-top:calc(12px * var(--site-space,1))}
-  details.advanced summary{cursor:pointer;font-size:calc(12.5px * var(--site-type,1));color:var(--site-muted);font-weight:700}
-  details.advanced .inner{padding-top:10px}
   .summary dl{display:grid;grid-template-columns:110px 1fr;gap:7px 10px;margin:0;font-size:calc(13px * var(--site-type,1))}
   .summary dt{color:var(--site-muted)}
   .summary dd{margin:0;font-weight:700;word-break:break-all;display:flex;gap:6px;align-items:center}
@@ -175,23 +172,7 @@
         <button type="button" id="payBtn">3. Pay만</button>
       </div>
 
-      <details class="advanced">
-        <summary>고급 설정</summary>
-        <div class="inner">
-          <div class="field">
-            <label for="buyerNo">buyerNo <span class="hint">QA 고정값</span></label>
-            <input id="buyerNo" value="160886898" autocomplete="off">
-          </div>
-          <div class="field">
-            <label for="routeInfo">호출 경로</label>
-            <input id="routeInfo" value="POST https://gsp-api-proxy.namsu-b.workers.dev/&lt;path&gt;" readonly>
-          </div>
-          <div class="btn-steps" style="grid-template-columns:1fr 1fr">
-            <button type="button" id="clearInputsBtn">입력 초기화</button>
-            <button type="button" id="clearSavedBtn">저장된 결과 삭제</button>
-          </div>
-        </div>
-      </details>
+      <input type="hidden" id="buyerNo" value="160886898">
     </div>
 
     <div class="card summary">
@@ -637,21 +618,6 @@
       b.textContent = '복사 완료';
       setTimeout(function(){ b.textContent = '로그 복사'; }, 1200);
     });
-  });
-
-  $('clearInputsBtn').addEventListener('click', function(){
-    $('itemNo').value = '';
-    $('skuCode').value = '';
-    $('quantity').value = '1';
-    $('requestKey').value = genKey();
-    localStorage.removeItem(STORAGE_INPUTS);
-    log('입력 초기화', 'info');
-  });
-
-  $('clearSavedBtn').addEventListener('click', function(){
-    localStorage.removeItem(STORAGE_LAST);
-    showLastSuccess();
-    log('저장된 성공 결과 삭제', 'info');
   });
 
   /* ============================================================
