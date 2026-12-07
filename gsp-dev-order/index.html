@@ -1,0 +1,694 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>GSP DEV 주문 파이프라인 테스트 · GitHub Pages</title>
+<style>
+  :root{
+    /* Nudge (design workbench) variables — defaults reproduce the original look */
+    --site-bg:#f3f5f9;
+    --site-fg:#1f2937;
+    --site-surface:#ffffff;
+    --site-muted:#6b7280;
+    --site-border:#e3e8ef;
+    --site-accent:#2563eb;
+    --site-on-accent:#ffffff;
+    --site-font:"Malgun Gothic","Apple SD Gothic Neo",-apple-system,Segoe UI,sans-serif;
+    --site-radius:12px;
+    --site-space:1;
+    --site-type:1;
+    --site-motion:1;
+
+    --primary-dark:#1d4ed8;
+    --green:#059669;
+    --red:#dc2626;
+    --log-bg:#111827;
+    --log-fg:#e5e7eb;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0;padding:calc(24px * var(--site-space,1));
+    background:var(--site-bg);color:var(--site-fg);
+    font-family:var(--site-font);
+    font-size:calc(14px * var(--site-type,1));
+  }
+  body,p,div,dd,dt,input,select,button,a{font-family:var(--site-font)}
+  h1{font-size:calc(20px * var(--site-type,1));margin:0 0 4px}
+  .sub{color:var(--site-muted);font-size:calc(13px * var(--site-type,1));margin-bottom:calc(16px * var(--site-space,1))}
+  .badge{display:inline-block;font-size:11px;font-weight:700;color:#fff;background:#0f766e;
+         border-radius:999px;padding:2px 8px;vertical-align:middle;margin-left:6px}
+  .layout{display:grid;grid-template-columns:400px minmax(0,1fr);gap:calc(18px * var(--site-space,1));align-items:start}
+  @media (max-width:980px){.layout{grid-template-columns:1fr}}
+  .card{background:var(--site-surface);border:1px solid var(--site-border);border-radius:var(--site-radius);
+        box-shadow:0 1px 2px rgba(16,24,40,.04);padding:calc(18px * var(--site-space,1))}
+  .card + .card{margin-top:calc(14px * var(--site-space,1))}
+  .card h2{font-size:calc(14px * var(--site-type,1));margin:0 0 calc(12px * var(--site-space,1));color:var(--site-fg)}
+  .notice{border-left:4px solid #93c5fd;background:#eff6ff;color:#1e3a8a;
+          padding:calc(10px * var(--site-space,1)) calc(12px * var(--site-space,1));
+          border-radius:calc(var(--site-radius) * .66);font-size:calc(12.5px * var(--site-type,1));
+          line-height:1.55;margin-bottom:calc(14px * var(--site-space,1))}
+  .notice.warn{border-left-color:#fcd34d;background:#fffbeb;color:#78350f}
+  .field{margin-bottom:calc(12px * var(--site-space,1))}
+  .field label{display:block;font-weight:700;font-size:calc(12.5px * var(--site-type,1));margin-bottom:5px;color:#374151}
+  .field .hint{font-weight:400;color:var(--site-muted);margin-left:4px}
+  input,select{width:100%;padding:9px 10px;border:1px solid #cbd5e1;
+        border-radius:calc(var(--site-radius) * .66);
+        font-size:calc(13.5px * var(--site-type,1));background:var(--site-surface);color:var(--site-fg);outline:none}
+  input:focus,select:focus{border-color:var(--site-accent);box-shadow:0 0 0 3px rgba(37,99,235,.12)}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:calc(10px * var(--site-space,1))}
+  .with-btn{display:flex;gap:8px}
+  .with-btn input{flex:1}
+  .mini{white-space:nowrap;padding:9px 12px;border:1px solid #cbd5e1;background:#f8fafc;
+        border-radius:calc(var(--site-radius) * .66);cursor:pointer;
+        font-size:calc(12.5px * var(--site-type,1));font-weight:700;color:#334155}
+  .mini:hover{background:#eef2f7}
+  .btn{width:100%;padding:12px;border:0;border-radius:calc(var(--site-radius) * .75);
+       font-size:calc(14px * var(--site-type,1));font-weight:800;cursor:pointer;
+       color:var(--site-on-accent);background:var(--site-accent);
+       transition:background calc(150ms * var(--site-motion,1)) ease}
+  .btn:hover{background:var(--primary-dark)}
+  .btn:disabled{background:#cbd5e1;cursor:not-allowed}
+  .btn-steps{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:10px}
+  .btn-steps button{padding:10px 6px;border:1px solid #cbd5e1;background:var(--site-surface);color:#334155;
+        border-radius:calc(var(--site-radius) * .66);font-size:calc(12.5px * var(--site-type,1));
+        font-weight:700;cursor:pointer}
+  .btn-steps button:hover:not(:disabled){background:#f1f5f9}
+  .btn-steps button:disabled{color:#94a3b8;cursor:not-allowed;background:#f8fafc}
+  details.advanced{margin-top:calc(12px * var(--site-space,1))}
+  details.advanced summary{cursor:pointer;font-size:calc(12.5px * var(--site-type,1));color:var(--site-muted);font-weight:700}
+  details.advanced .inner{padding-top:10px}
+  .summary dl{display:grid;grid-template-columns:110px 1fr;gap:7px 10px;margin:0;font-size:calc(13px * var(--site-type,1))}
+  .summary dt{color:var(--site-muted)}
+  .summary dd{margin:0;font-weight:700;word-break:break-all;display:flex;gap:6px;align-items:center}
+  .copy{font-size:11px;font-weight:700;color:var(--site-accent);background:#eff6ff;border:0;
+        border-radius:6px;padding:2px 6px;cursor:pointer}
+  .copy:hover{background:#dbeafe}
+  .state-ok{color:var(--green)} .state-ng{color:var(--red)} .state-wait{color:var(--site-muted)}
+  .log-wrap{display:flex;flex-direction:column;height:100%;min-height:520px}
+  .log-toolbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+  .log-toolbar .title{font-size:calc(14px * var(--site-type,1));font-weight:800}
+  .log-toolbar .tools{display:flex;gap:6px}
+  #logBox{flex:1;background:var(--log-bg);color:var(--log-fg);border-radius:calc(var(--site-radius) * .83);
+          padding:14px;overflow-y:auto;font-family:Consolas,"Courier New",monospace;
+          font-size:12.5px;line-height:1.5;min-height:480px;max-height:72vh}
+  .log-entry{margin-bottom:10px;white-space:pre-wrap;word-break:break-all}
+  .log-time{color:#9ca3af}
+  .log-entry.req{color:#fbbf24}
+  .log-entry.res{color:#86efac}
+  .log-entry.err{color:#f87171}
+  .log-entry.info{color:#e5e7eb}
+  .log-entry.ok{color:#34d399;font-weight:700}
+  .statusbar{margin-top:10px;font-size:calc(13px * var(--site-type,1));font-weight:800;color:var(--site-muted)}
+  .statusbar.ok{color:var(--green)} .statusbar.err{color:var(--red)}
+  .kv-inline{display:flex;gap:12px;flex-wrap:wrap;font-size:calc(12.5px * var(--site-type,1));color:var(--site-muted);margin-top:8px}
+  .kv-inline b{color:#374151}
+  a{color:var(--site-accent)}
+</style>
+</head>
+<body>
+
+<h1>GSP DEV 주문 파이프라인 테스트 <span class="badge">DEV</span></h1>
+<div class="sub">Render Order → Place Order → Payment 를 한 번에 호출합니다. (LZD DEV 기준 · Worker 직접 호출)</div>
+
+<div class="layout">
+  <!-- 왼쪽: 입력 -->
+  <div>
+    <div class="card">
+      <h2>주문 정보</h2>
+
+      <div class="notice">
+        호출은 브라우저에서 GSP API Worker(<b>gsp-api-proxy</b>)로 직접 전송됩니다.
+        Worker가 허용한 Origin(<b>namsub-glitch.github.io</b>)에서 열 때만 동작합니다.
+      </div>
+
+      <div class="row">
+        <div class="field">
+          <label for="siteCode">siteCode</label>
+          <select id="siteCode">
+            <option value="LAZADA" selected>LAZADA</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="subSiteCode">subSiteCode <span class="hint">배송 국가</span></label>
+          <select id="subSiteCode">
+            <option value="SG" selected>SG (싱가포르)</option>
+            <option value="MY">MY (말레이시아)</option>
+            <option value="TH">TH (태국)</option>
+            <option value="ID">ID (인도네시아)</option>
+            <option value="PH">PH (필리핀)</option>
+            <option value="VN">VN (베트남)</option>
+            <option value="TW">TW (대만)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="itemNo">itemNo</label>
+        <input id="itemNo" placeholder="예: 8000007722" autocomplete="off">
+      </div>
+
+      <div class="row">
+        <div class="field">
+          <label for="skuCode">skuCode <span class="hint">옵션 없으면 공란</span></label>
+          <input id="skuCode" placeholder="예: 10799420483" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="quantity">quantity</label>
+          <input id="quantity" type="number" min="1" value="1">
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="requestKey">requestKey <span class="hint">LZD 주문 key</span></label>
+        <div class="with-btn">
+          <input id="requestKey" placeholder="YYYYMMDD-HHMMSS" autocomplete="off">
+          <button class="mini" type="button" id="genKeyBtn">재생성</button>
+        </div>
+      </div>
+
+      <button class="btn" id="runBtn" type="button">주문 파이프라인 일괄 실행</button>
+      <div class="btn-steps">
+        <button type="button" id="renderBtn">1. Render만</button>
+        <button type="button" id="placeBtn">2. Place만</button>
+        <button type="button" id="payBtn">3. Pay만</button>
+      </div>
+
+      <details class="advanced">
+        <summary>고급 설정</summary>
+        <div class="inner">
+          <div class="field">
+            <label for="buyerNo">buyerNo <span class="hint">QA 고정값</span></label>
+            <input id="buyerNo" value="160886898" autocomplete="off">
+          </div>
+          <div class="field">
+            <label for="routeInfo">호출 경로</label>
+            <input id="routeInfo" value="POST https://gsp-api-proxy.namsu-b.workers.dev/&lt;path&gt;" readonly>
+          </div>
+          <div class="btn-steps" style="grid-template-columns:1fr 1fr">
+            <button type="button" id="clearInputsBtn">입력 초기화</button>
+            <button type="button" id="clearSavedBtn">저장된 결과 삭제</button>
+          </div>
+        </div>
+      </details>
+    </div>
+
+    <div class="card summary">
+      <h2>실행 결과</h2>
+      <dl>
+        <dt>checkoutUnitId</dt><dd id="sCheckoutUnit" class="state-wait">-</dd>
+        <dt>amount</dt><dd id="sAmount" class="state-wait">-</dd>
+        <dt>exchangeRate</dt><dd id="sRate" class="state-wait">-</dd>
+        <dt>exchangeAmount</dt><dd id="sExchangeAmount" class="state-wait">-</dd>
+        <dt>packNo</dt><dd id="sPackNo" class="state-wait">-</dd>
+        <dt>contrNo</dt><dd id="sContrNo" class="state-wait">-</dd>
+        <dt>결제 상태</dt><dd id="sPayStatus" class="state-wait">-</dd>
+        <dt>approvalKey</dt><dd id="sApprovalKey" class="state-wait">-</dd>
+      </dl>
+      <div class="kv-inline" id="payLinkWrap" style="display:none">
+        <b>결제창:</b> <a id="payLink" href="#" target="_blank" rel="noopener">열기</a>
+      </div>
+      <div class="kv-inline" id="lastSuccessWrap" style="display:none">
+        이전 성공: <b id="lastSuccessText"></b>
+      </div>
+      <div class="notice warn" style="margin-top:12px;margin-bottom:0">
+        Place Order 409 <b>“팔자주문이 없는 경우”</b>는 LZD 쪽 주문이 생성되지 않은 상품입니다.
+        Render에서 <b>CHECKOUT-BR1-107(판매중지)</b>이 나오면 상품 상태를 확인하세요.
+      </div>
+    </div>
+  </div>
+
+  <!-- 오른쪽: 로그 -->
+  <div class="card log-wrap">
+    <div class="log-toolbar">
+      <div class="title">실행 로그</div>
+      <div class="tools">
+        <button class="mini" type="button" id="copyLogBtn">로그 복사</button>
+        <button class="mini" type="button" id="clearLogBtn">지우기</button>
+      </div>
+    </div>
+    <div id="logBox"></div>
+    <div class="statusbar" id="statusBar">대기 중</div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ============================================================
+   * 상수 / 상태
+   * ============================================================ */
+  var PATHS = {
+    render: '/lazada/checkout/v1/render-order',
+    place:  '/lazada/order/v1/place-order',
+    payment:'/lazada/payment/v1/payments'
+  };
+  var FIXED_EXCHANGE = 'USD';
+  var WORKER_BASE = 'https://gsp-api-proxy.namsu-b.workers.dev';
+  var STORAGE_INPUTS = 'gspdev.site.inputs.v1';
+  var STORAGE_LAST = 'gspdev.site.lastSuccess.v1';
+
+  var state = { render: null, place: null, pay: null };
+  var busy = false;
+  var logLines = [];
+
+  /* ============================================================
+   * DOM
+   * ============================================================ */
+  function $(id){ return document.getElementById(id); }
+  var logBox = $('logBox');
+  var statusBar = $('statusBar');
+  var runBtn = $('runBtn');
+  var stepBtns = [$('renderBtn'), $('placeBtn'), $('payBtn')];
+
+  /* ============================================================
+   * 로그
+   * ============================================================ */
+  function timeStr(){
+    var d = new Date();
+    function p(n){ return String(n).padStart(2,'0'); }
+    return p(d.getHours())+':'+p(d.getMinutes())+':'+p(d.getSeconds());
+  }
+  function log(text, type){
+    type = type || 'info';
+    var t = timeStr();
+    var div = document.createElement('div');
+    div.className = 'log-entry ' + type;
+    var ts = document.createElement('span');
+    ts.className = 'log-time';
+    ts.textContent = '[' + t + '] ';
+    div.appendChild(ts);
+    div.appendChild(document.createTextNode(String(text)));
+    logBox.appendChild(div);
+    logBox.scrollTop = logBox.scrollHeight;
+    logLines.push('[' + t + '] ' + String(text));
+  }
+  function clearLog(){
+    logBox.innerHTML = '';
+    logLines = [];
+  }
+  function setStatus(text, type){
+    statusBar.textContent = text;
+    statusBar.className = 'statusbar' + (type ? ' ' + type : '');
+  }
+  function setBusy(v){
+    busy = v;
+    runBtn.disabled = v;
+    stepBtns.forEach(function(b){ b.disabled = v; });
+  }
+
+  /* ============================================================
+   * 입력
+   * ============================================================ */
+  function genKey(){
+    var d = new Date();
+    function p(n){ return String(n).padStart(2,'0'); }
+    return d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+'-'+p(d.getHours())+p(d.getMinutes())+p(d.getSeconds());
+  }
+  function readInputs(){
+    return {
+      siteCode: $('siteCode').value.trim(),
+      subSiteCode: $('subSiteCode').value.trim(),
+      itemNo: $('itemNo').value.trim(),
+      skuCode: $('skuCode').value.trim(),
+      quantity: parseInt($('quantity').value, 10),
+      requestKey: $('requestKey').value.trim(),
+      buyerNo: $('buyerNo').value.trim()
+    };
+  }
+  function validateCommon(v){
+    if (!v.siteCode) return 'siteCode를 입력해주세요.';
+    if (!v.subSiteCode) return 'subSiteCode를 입력해주세요.';
+    if (!v.itemNo) return 'itemNo를 입력해주세요.';
+    if (!v.quantity || v.quantity < 1) return 'quantity는 1 이상이어야 합니다.';
+    if (!v.requestKey) return 'requestKey를 입력해주세요.';
+    if (!v.buyerNo) return 'buyerNo를 입력해주세요.';
+    return null;
+  }
+
+  /* ============================================================
+   * API 호출 (브라우저 → GSP API Worker 직접)
+   * ============================================================ */
+  function workerUrl(path){
+    return WORKER_BASE + path;
+  }
+  async function callApi(path, body){
+    var url = workerUrl(path);
+    log('POST ' + url, 'req');
+    log(JSON.stringify(body, null, 2), 'req');
+
+    var ctrl = new AbortController();
+    var timer = setTimeout(function(){ ctrl.abort(); }, 90000);
+    var res, text;
+    try {
+      res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type':'application/json', 'Accept':'application/json' },
+        body: JSON.stringify(body),
+        signal: ctrl.signal
+      });
+      text = await res.text();
+    } catch (e) {
+      clearTimeout(timer);
+      if (e && e.name === 'AbortError') throw new Error('요청 시간 초과(90s): ' + path);
+      throw new Error('Worker 연결 실패: ' + (e && e.message ? e.message : e) +
+        ' (허용 Origin인 namsub-glitch.github.io에서 열었는지 확인)');
+    }
+    clearTimeout(timer);
+
+    var json = null;
+    try { json = text ? JSON.parse(text) : null; } catch (e2) { json = null; }
+
+    if (!res.ok) {
+      var detail = json ? JSON.stringify(json) : (text || res.statusText);
+      var hint = '';
+      if (json && json.resultCode === 'PATH_NOT_ALLOWED') hint = ' (허용되지 않은 업스트림 경로)';
+      if (json && json.resultCode === 'PROXY_ERROR') hint = ' (Worker 연결 실패)';
+      throw new Error('[HTTP ' + res.status + '] ' + detail + hint);
+    }
+    log('응답: ' + JSON.stringify(json, null, 2), 'res');
+
+    if (json && json.resultCode !== undefined) {
+      var rc = String(json.resultCode);
+      if (rc !== '0' && rc.toLowerCase() !== 'success') {
+        throw new Error('[API 오류] ' + JSON.stringify(json));
+      }
+    }
+    return json;
+  }
+
+  /* ============================================================
+   * 결과 표시
+   * ============================================================ */
+  function setDd(id, value, ok){
+    var el = $(id);
+    el.textContent = (value === undefined || value === null || value === '') ? '-' : String(value);
+    el.className = ok === false ? 'state-ng' : (ok === true ? 'state-ok' : 'state-wait');
+  }
+  function addCopy(btnHost, value){
+    btnHost.querySelectorAll('.copy').forEach(function(b){ b.remove(); });
+    if (!value) return;
+    var b = document.createElement('button');
+    b.className = 'copy';
+    b.type = 'button';
+    b.textContent = '복사';
+    b.addEventListener('click', function(){
+      navigator.clipboard.writeText(String(value)).then(function(){
+        b.textContent = '완료';
+        setTimeout(function(){ b.textContent = '복사'; }, 1200);
+      });
+    });
+    btnHost.appendChild(b);
+  }
+  function renderSummary(){
+    var r = state.render, pl = state.place, py = state.pay;
+    setDd('sCheckoutUnit', r ? r.checkoutUnitId : null, !!r);
+    setDd('sAmount', r ? r.amount : null, !!r);
+    setDd('sRate', r ? r.exchangeRate : null, !!r);
+    setDd('sExchangeAmount', r ? r.exchangeAmount : null, !!r);
+    setDd('sPackNo', pl ? pl.packNo : null, !!pl);
+    setDd('sContrNo', pl ? pl.contrNo : null, !!pl);
+    setDd('sPayStatus', py ? py.payStatus : null, !!py);
+
+    var approval = py && py.approvalKey ? py.approvalKey : null;
+    setDd('sApprovalKey', approval, !!approval);
+
+    addCopy($('sCheckoutUnit'), r ? r.checkoutUnitId : null);
+    addCopy($('sPackNo'), pl ? pl.packNo : null);
+    addCopy($('sContrNo'), pl ? pl.contrNo : null);
+    addCopy($('sApprovalKey'), approval);
+
+    var linkWrap = $('payLinkWrap');
+    var link = $('payLink');
+    if (py && py.normalUrl) {
+      link.href = py.normalUrl;
+      linkWrap.style.display = 'flex';
+    } else {
+      linkWrap.style.display = 'none';
+      link.removeAttribute('href');
+    }
+
+    if (pl && pl.packNo) {
+      localStorage.setItem(STORAGE_LAST, JSON.stringify({
+        packNo: pl.packNo, contrNo: pl.contrNo, at: new Date().toISOString()
+      }));
+      showLastSuccess();
+    }
+  }
+  function showLastSuccess(){
+    var raw = localStorage.getItem(STORAGE_LAST);
+    if (!raw) { $('lastSuccessWrap').style.display = 'none'; return; }
+    try {
+      var d = JSON.parse(raw);
+      var when = new Date(d.at);
+      function p(n){ return String(n).padStart(2,'0'); }
+      $('lastSuccessText').textContent =
+        'packNo ' + d.packNo + ' / contrNo ' + d.contrNo +
+        ' (' + (when.getMonth()+1) + '/' + when.getDate() + ' ' + p(when.getHours()) + ':' + p(when.getMinutes()) + ')';
+      $('lastSuccessWrap').style.display = 'flex';
+    } catch (e) {
+      $('lastSuccessWrap').style.display = 'none';
+    }
+  }
+
+  /* ============================================================
+   * 단계 실행
+   * ============================================================ */
+  async function doRender(v){
+    log('=== STEP 1. Render Order ===', 'ok');
+    var body = {
+      exchange: FIXED_EXCHANGE,
+      itemNo: v.itemNo,
+      quantity: v.quantity,
+      requestKey: v.requestKey,
+      siteCode: v.siteCode,
+      skuCode: v.skuCode,
+      subSiteCode: v.subSiteCode
+    };
+    var res = await callApi(PATHS.render, body);
+    if (!res || !res.data) throw new Error('Render 응답에 data가 없습니다: ' + JSON.stringify(res));
+    var d = res.data;
+
+    if (!d.checkoutUnitId) throw new Error('checkoutUnitId가 없습니다: ' + JSON.stringify(d));
+    var amount = Number(d.amount);
+    if (!amount || amount <= 0) throw new Error('유효하지 않은 amount: ' + d.amount);
+    if (!d.exchange || !d.exchange.exchangeRate) throw new Error('exchange 정보가 없습니다: ' + JSON.stringify(d));
+
+    var rate = parseFloat(d.exchange.exchangeRate);
+    if (!rate || rate <= 0) throw new Error('유효한 exchangeRate가 아닙니다: ' + d.exchange.exchangeRate);
+
+    var exchAmount = (amount / rate).toFixed(2);
+
+    state.render = {
+      checkoutUnitId: d.checkoutUnitId,
+      amount: amount,
+      exchange: {
+        exchangeNo: String(d.exchange.exchangeNo),
+        exchange: String(d.exchange.exchange),
+        exchangeAmount: String(exchAmount),
+        exchangeRate: rate.toFixed(2)
+      },
+      exchangeRate: rate.toFixed(2),
+      exchangeAmount: exchAmount,
+      raw: d
+    };
+    state.place = null;
+    state.pay = null;
+
+    log('Render 성공: checkoutUnitId=' + state.render.checkoutUnitId +
+        ', amount=' + amount + ', exchangeAmount=' + exchAmount + ' (amount / ' + state.render.exchangeRate + ')', 'ok');
+    renderSummary();
+    return state.render;
+  }
+
+  async function doPlace(v){
+    if (!state.render) throw new Error('먼저 Render를 실행하세요.');
+    log('=== STEP 2. Place Order ===', 'ok');
+
+    var placeKey = genKey();
+    var body = {
+      buyerNo: Number(v.buyerNo),
+      checkoutUnitId: Number(state.render.checkoutUnitId),
+      requestKey: placeKey,
+      siteCode: v.siteCode,
+      subSiteCode: v.subSiteCode,
+      shippingCountryCode: v.subSiteCode,
+      amount: state.render.amount,
+      exchange: state.render.exchange
+    };
+    var res = await callApi(PATHS.place, body);
+    if (!res || !res.data) throw new Error('Place 응답에 data가 없습니다: ' + JSON.stringify(res));
+    if (!res.data.packNo || !res.data.contrNo) {
+      throw new Error('packNo/contrNo가 없습니다: ' + JSON.stringify(res.data));
+    }
+
+    state.place = {
+      packNo: res.data.packNo,
+      contrNo: res.data.contrNo,
+      placedTime: res.data.placedTime,
+      requestKey: placeKey
+    };
+    state.pay = null;
+    log('Place 성공: packNo=' + state.place.packNo + ', contrNo=' + state.place.contrNo, 'ok');
+    renderSummary();
+    return state.place;
+  }
+
+  async function doPay(v){
+    if (!state.render) throw new Error('먼저 Render를 실행하세요.');
+    if (!state.place) throw new Error('먼저 Place Order를 실행하세요.');
+    log('=== STEP 3. Payment ===', 'ok');
+
+    var body = {
+      buyerNo: String(v.buyerNo),
+      requestKey: state.place.requestKey,
+      packNo: state.place.packNo,
+      contrNo: state.place.contrNo,
+      amount: String(state.render.amount),
+      exchange: state.render.exchange
+    };
+    var res = await callApi(PATHS.payment, body);
+    var d = (res && res.data) ? res.data : {};
+
+    state.pay = {
+      payStatus: d.payStatus || (d.pgResult && d.pgResult.pgResultStatus) || 'SUCCESS',
+      approvalKey: d.approvalKey || null,
+      normalUrl: d.normalUrl || d.redirectUrl || d.paymentUrl || d.cashierUrl || null,
+      raw: res
+    };
+    log('Payment 응답 수신', 'ok');
+    if (state.pay.normalUrl) log('결제창 URL: ' + state.pay.normalUrl, 'info');
+    renderSummary();
+    return state.pay;
+  }
+
+  /* ============================================================
+   * 실행 핸들러
+   * ============================================================ */
+  function guard(fn){
+    return async function(){
+      if (busy) return;
+      var v = readInputs();
+      var err = validateCommon(v);
+      if (err) { log('입력 오류: ' + err, 'err'); setStatus('입력 오류', 'err'); return; }
+      setBusy(true);
+      try {
+        await fn(v);
+      } catch (e) {
+        log('중단: ' + (e && e.message ? e.message : e), 'err');
+        setStatus('실패 - 로그를 확인하세요', 'err');
+      } finally {
+        setBusy(false);
+      }
+    };
+  }
+
+  var onClickRender = guard(async function(v){
+    setStatus('Render 진행 중...');
+    await doRender(v);
+    setStatus('Render 완료', 'ok');
+  });
+
+  var onClickPlace = guard(async function(v){
+    setStatus('Place Order 진행 중...');
+    await doPlace(v);
+    setStatus('Place Order 완료', 'ok');
+  });
+
+  var onClickPay = guard(async function(v){
+    setStatus('Payment 진행 중...');
+    await doPay(v);
+    setStatus('Payment 완료', 'ok');
+  });
+
+  var onClickRunAll = guard(async function(v){
+    setStatus('전체 파이프라인 진행 중...');
+    await doRender(v);
+    await doPlace(v);
+    await doPay(v);
+    log('전체 파이프라인 완료', 'ok');
+    setStatus('전체 파이프라인 성공', 'ok');
+  });
+
+  /* ============================================================
+   * 이벤트 연결
+   * ============================================================ */
+  runBtn.addEventListener('click', onClickRunAll);
+  $('renderBtn').addEventListener('click', onClickRender);
+  $('placeBtn').addEventListener('click', onClickPlace);
+  $('payBtn').addEventListener('click', onClickPay);
+
+  $('genKeyBtn').addEventListener('click', function(){
+    $('requestKey').value = genKey();
+    persistInputs();
+  });
+
+  $('clearLogBtn').addEventListener('click', function(){
+    clearLog();
+    setStatus('로그 초기화');
+  });
+
+  $('copyLogBtn').addEventListener('click', function(){
+    var text = logLines.join('\n');
+    navigator.clipboard.writeText(text).then(function(){
+      var b = $('copyLogBtn');
+      b.textContent = '복사 완료';
+      setTimeout(function(){ b.textContent = '로그 복사'; }, 1200);
+    });
+  });
+
+  $('clearInputsBtn').addEventListener('click', function(){
+    $('itemNo').value = '';
+    $('skuCode').value = '';
+    $('quantity').value = '1';
+    $('requestKey').value = genKey();
+    localStorage.removeItem(STORAGE_INPUTS);
+    log('입력 초기화', 'info');
+  });
+
+  $('clearSavedBtn').addEventListener('click', function(){
+    localStorage.removeItem(STORAGE_LAST);
+    showLastSuccess();
+    log('저장된 성공 결과 삭제', 'info');
+  });
+
+  /* ============================================================
+   * 입력 저장/복원
+   * ============================================================ */
+  var inputIds = ['siteCode','subSiteCode','itemNo','skuCode','quantity','requestKey','buyerNo'];
+  function persistInputs(){
+    var obj = {};
+    inputIds.forEach(function(id){ obj[id] = $(id).value; });
+    localStorage.setItem(STORAGE_INPUTS, JSON.stringify(obj));
+  }
+  function restoreInputs(){
+    var raw = localStorage.getItem(STORAGE_INPUTS);
+    if (raw) {
+      try {
+        var obj = JSON.parse(raw);
+        inputIds.forEach(function(id){
+          if (obj[id] !== undefined && obj[id] !== null) $(id).value = obj[id];
+        });
+      } catch (e) { /* ignore */ }
+    }
+    if (!$('requestKey').value) $('requestKey').value = genKey();
+  }
+  inputIds.forEach(function(id){
+    $(id).addEventListener('change', persistInputs);
+  });
+
+  /* ============================================================
+   * 초기화
+   * ============================================================ */
+  restoreInputs();
+  showLastSuccess();
+  log('페이지 준비 완료. siteCode/subSiteCode/itemNo/skuCode/quantity/requestKey를 입력하고 실행하세요.', 'info');
+  if (location.protocol === 'file:') {
+    log('경고: 로컬 파일(file://)로 열려 있습니다. Worker가 Origin을 허용하지 않아 호출이 차단될 수 있습니다. GitHub Pages 주소로 열어 주세요.', 'err');
+  }
+})();
+</script>
+</body>
+</html>
